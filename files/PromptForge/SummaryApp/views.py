@@ -4,8 +4,8 @@ import json
 import re
 import uuid
 import hashlib
+from django.contrib.auth.hashers import make_password, check_password
 from datetime import datetime, timedelta
-
 import nltk
 import pymysql
 from django.http import JsonResponse
@@ -71,14 +71,19 @@ def signup(request):
     if not email or not password:
         return JsonResponse({"error": "Email and password required"}, status=400)
 
-    pw_hash = hashlib.sha256(password.encode()).hexdigest()
+    if len(password) < 8:
+        return JsonResponse({"error": "Password must be at least 8 characters"}, status=400)
+
+    pw_hash = make_password(password)
     user_id = str(uuid.uuid4())
     db = get_db()
+
     try:
         with db.cursor() as cur:
             cur.execute("SELECT id FROM users WHERE email=%s", (email,))
             if cur.fetchone():
                 return JsonResponse({"error": "Email already registered"}, status=400)
+
             cur.execute(
                 "INSERT INTO users (id, email, password_hash) VALUES (%s, %s, %s)",
                 (user_id, email, pw_hash)
@@ -87,12 +92,16 @@ def signup(request):
                 "INSERT INTO profiles (user_id, display_name) VALUES (%s, %s)",
                 (user_id, display_name)
             )
+
         db.commit()
         token = _create_session(db, user_id)
-        return JsonResponse({"token": token, "user": {"id": user_id, "email": email}})
+
+        return JsonResponse({
+            "token": token,
+            "user": {"id": user_id, "email": email}
+        })
     finally:
         db.close()
-
 
 @csrf_exempt
 @require_POST
@@ -100,20 +109,52 @@ def login(request):
     data = json.loads(request.body)
     email = data.get("email", "").strip().lower()
     password = data.get("password", "")
-    pw_hash = hashlib.sha256(password.encode()).hexdigest()
+
+    if not email or not password:
+        return JsonResponse({"error": "Email and password required"}, status=400)
 
     db = get_db()
     try:
         with db.cursor() as cur:
-            cur.execute("SELECT id, email FROM users WHERE email=%s AND password_hash=%s", (email, pw_hash))
+            cur.execute(
+                "SELECT id, email, password_hash FROM users WHERE email=%s",
+                (email,)
+            )
             user = cur.fetchone()
+
         if not user:
             return JsonResponse({"error": "Invalid credentials"}, status=401)
+
+        stored_hash = user["password_hash"]
+
+        # Check new Django-secured passwords first
+        valid_password = check_password(password, stored_hash)
+
+        # Support existing SHA-256 accounts and upgrade their hashes
+        if not valid_password:
+            legacy_hash = hashlib.sha256(password.encode()).hexdigest()
+
+            if stored_hash == legacy_hash:
+                valid_password = True
+
+                with db.cursor() as cur:
+                    cur.execute(
+                        "UPDATE users SET password_hash=%s WHERE id=%s",
+                        (make_password(password), user["id"])
+                    )
+                db.commit()
+
+        if not valid_password:
+            return JsonResponse({"error": "Invalid credentials"}, status=401)
+
         token = _create_session(db, user["id"])
-        return JsonResponse({"token": token, "user": {"id": user["id"], "email": user["email"]}})
+
+        return JsonResponse({
+            "token": token,
+            "user": {"id": user["id"], "email": user["email"]}
+        })
     finally:
         db.close()
-
 
 @csrf_exempt
 @require_POST
