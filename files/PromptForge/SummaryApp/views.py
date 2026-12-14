@@ -24,7 +24,7 @@ def get_db():
         password=os.getenv("DB_PASSWORD", ""),
         database=os.getenv("DB_NAME", "summary"),
         charset="utf8mb4",
-        port=int(os.getenv("DB_PORT", "3307")),
+        port=int(os.getenv("DB_PORT", "4000")),
         cursorclass=pymysql.cursors.DictCursor,
     )
 # ─── SESSION HELPER ───────────────────────────────────────────────────────────

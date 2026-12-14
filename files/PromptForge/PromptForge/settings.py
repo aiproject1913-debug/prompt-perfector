@@ -82,7 +82,10 @@ DATABASES = {
         "USER": os.getenv("DB_USER", "root"),
         "PASSWORD": os.getenv("DB_PASSWORD", ""),
         "HOST": os.getenv("DB_HOST", "localhost"),
-        "PORT": os.getenv("DB_PORT", "3307"),
+        "PORT": os.getenv("DB_PORT", "4000"),
+"OPTIONS": {
+    "ssl": {},
+},
     }
 }
 
