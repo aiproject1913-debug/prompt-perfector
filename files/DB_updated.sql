@@ -13,7 +13,7 @@ USE summary;
 CREATE TABLE IF NOT EXISTS users (
     id           VARCHAR(36)  PRIMARY KEY,
     email        VARCHAR(100) NOT NULL UNIQUE,
-    password_hash VARCHAR(64) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
     created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -64,13 +64,4 @@ CREATE TABLE IF NOT EXISTS collection_prompts (
     label         VARCHAR(100),
     created_at    DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (collection_id) REFERENCES prompt_collections(id) ON DELETE CASCADE
-);
-
--- ── LEGACY signup table (keep if original project uses it) ───
-CREATE TABLE IF NOT EXISTS signup (
-    username   VARCHAR(50),
-    password   VARCHAR(50),
-    contact_no VARCHAR(12),
-    email_id   VARCHAR(50),
-    address    VARCHAR(50)
 );
