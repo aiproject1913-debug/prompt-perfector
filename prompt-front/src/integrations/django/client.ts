@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_DJANGO_API_URL || "http://127.0.0.1:8000";
+const BASE_URL = import.meta.env.VITE_DJANGO_API_URL || "https://prompt-perfector-smqh.onrender.com";
 
 export function getToken(): string | null {
   return localStorage.getItem("auth_token");
