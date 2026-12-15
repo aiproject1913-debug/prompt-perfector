@@ -25,9 +25,9 @@ def get_db():
         database=os.getenv("DB_NAME", "summary"),
         charset="utf8mb4",
         port=int(os.getenv("DB_PORT", "4000")),
+        ssl={},
         cursorclass=pymysql.cursors.DictCursor,
     )
-# ─── SESSION HELPER ───────────────────────────────────────────────────────────
 
 def get_user_from_token(request):
     auth = request.headers.get("Authorization", "") or request.headers.get("HTTP_AUTHORIZATION", "")
